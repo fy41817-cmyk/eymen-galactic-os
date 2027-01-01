@@ -623,5 +623,25 @@ window.addEventListener('pagehide',()=>{stopTracks(torchStream);stopTracks(camer
 
 
 </script>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+ const ac=document.getElementById("eyOpenControl");
+ const panel=document.getElementById("eyControl");
+ const kapat=document.getElementById("eyClose");
 
+ if(ac && panel){
+  ac.onclick=function(){
+   panel.hidden=false;
+   panel.style.display="block";
+  };
+ }
+
+ if(kapat && panel){
+  kapat.onclick=function(){
+   panel.hidden=true;
+   panel.style.display="none";
+  };
+ }
+});
+</script>
 </body></html>
