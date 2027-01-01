@@ -563,4 +563,213 @@ window.addEventListener('pagehide',()=>{stopTracks(torchStream);stopTracks(camer
 })();
 
 </script>
+
+<style>
+#eyControl{position:fixed;inset:0;z-index:99999;background:#07101f;color:#f3f7ff;overflow:auto;padding:15px;font-family:Arial,sans-serif}
+#eyControl *{box-sizing:border-box}
+#eyControl .ey-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#eyControl h2{color:#7de8f2;font-size:21px}
+#eyControl button,#eyControl select,#eyControl textarea,#eyControl input{font:inherit}
+#eyControl button{border:1px solid #40536b;border-radius:9px;padding:9px 12px;background:#14243a;color:white;margin:3px}
+#eyControl .ey-red{background:#a51c36}
+#eyControl .ey-tabs{display:grid;gap:8px;margin:12px 0}
+#eyControl .ey-tabs button{padding:13px;background:#14243a}
+#eyControl .ey-tabs button.on{background:#9e1935;border-color:#ff536d}
+#eyControl .ey-card{background:#101e31;border:1px solid #344b65;border-radius:12px;padding:12px;margin:10px 0}
+#eyControl .ey-line{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+#eyControl .ey-line strong{flex:1;min-width:180px}
+#eyControl textarea{width:100%;min-height:65px;background:#081321;color:white;border:1px solid #40536b;border-radius:8px;padding:9px;margin-top:8px}
+#eyControl input,#eyControl select{background:#081321;color:white;border:1px solid #40536b;border-radius:8px;padding:9px;max-width:100%}
+#eyControl .ey-status button{font-size:20px;min-width:43px}
+#eyControl .ey-status .chosen{outline:2px solid #7de8f2}
+#eyControl .ey-photos img{width:75px;height:70px;object-fit:cover;border-radius:7px;margin:5px}
+#eyControl .ey-meta{display:grid;gap:8px;margin:12px 0}
+#eyControl .ey-muted{color:#a8b9ce;font-size:12px}
+#eyControl .ey-photo{display:inline-block;margin-top:8px}
+#eyControl .ey-summary{padding:12px;background:#14243a;border-radius:10px;margin:10px 0}
+@media(min-width:650px){#eyControl .ey-tabs{grid-template-columns:repeat(3,1fr)}#eyControl .ey-meta{grid-template-columns:1fr 1fr}}
+@media print{
+ body>*:not(#eyControl){display:none!important}
+ #eyControl{position:static;overflow:visible;background:white;color:#111;padding:0}
+ #eyControl .no-print{display:none!important}
+ #eyControl .ey-card{background:white;color:#111;border:1px solid #999;break-inside:avoid}
+ #eyControl textarea,#eyControl input,#eyControl select{background:white;color:#111;border-color:#aaa}
+ #eyControl .ey-photos img{width:55px;height:50px}
+ #eyControl .ey-tabs{display:none}
+ #eyControl h2{color:#111}
+}
+</style>
+
+<button id="eyOpenControl" style="position:fixed;right:14px;bottom:85px;z-index:9998;background:#a51c36;color:white;border:1px solid #ff7183;border-radius:14px;padding:13px;font-weight:bold">☑ Kontrol Merkezi</button>
+
+<section id="eyControl" hidden>
+ <div class="ey-head">
+  <h2>☑ EYMEN KONTROL MERKEZİ</h2>
+  <button id="eyClose" class="ey-red">✕ Kapat</button>
+ </div>
+ <div class="ey-meta">
+  <label>Tarih <input id="eyDate" type="date"></label>
+  <label>Kontrol eden <input id="eyPerson" placeholder="Ad soyad"></label>
+ </div>
+ <div class="ey-summary" id="eySummary">Kontroller hazırlanıyor...</div>
+ <div class="ey-tabs" id="eyTabs"></div>
+ <div class="ey-line no-print">
+  <button id="eyAdd" class="ey-red">＋ Madde ekle</button>
+  <button id="eyPrint">A4 YAZDIR</button>
+ </div>
+ <div id="eyList"></div>
+ <p class="ey-muted">Kontrol bilgileri bu cihazda otomatik saklanır.</p>
+</section>
+
+<script>
+(function(){
+const groups=[
+{title:"AÇILIŞ KONTROLLERİ",items:[
+"İçecek SKT kontrolleri (duvar, sağlıklı içecek, dolap içi içecekler)",
+"Peçete, sıvı sabun, dezenfektan ve çorba kazanları",
+"Yeşillik sayı ve SKT kontrolü",
+"Soslar SKT kontrolü",
+"Mantar, biber, domates, havuç miktar ve kontrolü",
+"Tavuklar SKT kontrolü",
+"Duvar listelerindeki SKT tarihlerinin kontrolü",
+"Yağ derece ve temizlik kontrolü",
+"Pane harç temizliği ve içinin kontrolü",
+"Izgara temizliği ve ocak temizliği kontrolü",
+"Mezeler, peynir, patlıcanlı yoğurt, burger peyniri, krema ve humus SKT kontrolleri",
+"Dolap içi soslar SKT kontrolü",
+"Küvet içi kaşar, mantar, yeşillik, krema SKT ve ilk palet etiketi kontrolü",
+"Küvet içi tavuk SKT kağıdının tarihi ve bulunup bulunmadığı",
+"Bulaşıkhane bezler, arıza ve makine kontrolü",
+"Üst kat dolap içi SKT kontrolü",
+"Açık kullanılan ürünlerin SKT etiketi",
+"Dış alım ürün varsa kontrol ve düzen",
+"Soyunma odası temizliği (ayakkabı dolabı)",
+"Salon temizliği ve servant kontrolleri",
+"Sosluk doluluk durumu, eksikler ve tuzluk kontrolü",
+"Restoran içi arıza, kırık, çalışmayan makine ve ekipman kontrolleri"
+]},
+{title:"DEPO KONTROLLERİ",items:[
+"Depo dolap derece kontrolü",
+"Çapraz bulaşma ve zemine temas eden ürün kontrolü",
+"İçecek sayı ve kontrolü",
+"Deterjan sayı ve kontrolü",
+"Yeşillik sayı ve SKT kontrolü",
+"Pesto sos sayı ve SKT kontrolü",
+"Diğer soslar sayı ve SKT kontrolü",
+"Domates, biber, havuç, süt, krema, ekmek ve içecek sayı ve SKT kontrolü",
+"Donuk ürün SKT kontrolü ve elimizde olan ürün sayısı"
+]},
+{title:"GÜN İÇİNDE YAPILMASI GEREKENLER",items:[
+"Gelen maillerin kontrolü",
+"Şikâyet durum kontrolü; varsa gereken aksiyonun alınması",
+"Dün yapılan kasa durum kontrolü",
+"Vardiya çizelge kontrolü",
+"Sevkiyat varsa sipariş kontrolleri",
+"Satış hedefleri: tabak sayısı, başlangıç yüzdesi, sağlıklı içecek yüzdesi ve ciro"
+]}
+];
+const root=document.getElementById('eyControl');
+const list=document.getElementById('eyList');
+const tabs=document.getElementById('eyTabs');
+const key='eymen_control_centre_v1';
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+let active=0;
+groups.forEach((g,i)=>{if(saved[i]&&saved[i].items)g.items=saved[i].items.map(x=>x.name)});
+function getItem(g,i){
+ saved[g]=saved[g]||{items:[]};
+ saved[g].items=saved[g].items||[];
+ return saved[g].items[i]||(saved[g].items[i]={name:groups[g].items[i],status:'',note:'',photos:[]});
+}
+function persist(){
+ saved.date=document.getElementById('eyDate').value;
+ saved.person=document.getElementById('eyPerson').value;
+ try{localStorage.setItem(key,JSON.stringify(saved))}
+ catch(e){alert('Depolama alanı doldu. Fotoğraf sayısını azaltmayı deneyin.')}
+ summary();
+}
+function summary(){
+ let ok=0,no=0,wait=0;
+ groups.forEach((g,gi)=>g.items.forEach((n,i)=>{
+ const s=getItem(gi,i).status;
+ if(s==='ok')ok++;else if(s==='no')no++;else wait++;
+ }));
+ document.getElementById('eySummary').textContent='✓ Tamam: '+ok+'   ✕ Eksik/Hatalı: '+no+'   − Bekliyor: '+wait;
+}
+function render(){
+ tabs.innerHTML='';
+ groups.forEach((g,i)=>{
+ const b=document.createElement('button');
+ b.textContent=(i+1)+'. '+g.title;
+ b.className=i===active?'on':'';
+ b.onclick=()=>{active=i;render()};
+ tabs.appendChild(b);
+ });
+ list.innerHTML='';
+ const heading=document.createElement('h2');
+ heading.textContent=groups[active].title;
+ list.appendChild(heading);
+ groups[active].items.forEach((name,i)=>{
+ const item=getItem(active,i);
+ const card=document.createElement('article');card.className='ey-card';
+ const line=document.createElement('div');line.className='ey-line';
+ const title=document.createElement('strong');title.textContent=(i+1)+'. '+item.name;
+ line.appendChild(title);
+ const del=document.createElement('button');del.className='ey-red no-print';del.textContent='Sil';
+ del.onclick=()=>{if(confirm('Bu madde kaldırılsın mı?')){groups[active].items.splice(i,1);saved[active].items.splice(i,1);persist();render()}};
+ line.appendChild(del);card.appendChild(line);
+ const status=document.createElement('div');status.className='ey-status no-print';
+ [['ok','✓'],['no','✕'],['wait','−']].forEach(([v,t])=>{
+ const b=document.createElement('button');b.textContent=t;b.title=v==='ok'?'Tamam':v==='no'?'Eksik / Hatalı':'Bekliyor';
+ if(item.status===v)b.classList.add('chosen');
+ b.onclick=()=>{item.status=v;persist();render()};
+ status.appendChild(b);
+ });
+ card.appendChild(status);
+ const note=document.createElement('textarea');note.placeholder='Açıklama / eksiklik / alınan aksiyon...';note.value=item.note||'';
+ note.onchange=()=>{item.note=note.value;persist()};
+ card.appendChild(note);
+ const photoLabel=document.createElement('label');photoLabel.className='ey-photo no-print';photoLabel.textContent='📷 Birden fazla fotoğraf ekle ';
+ const input=document.createElement('input');input.type='file';input.accept='image/*';input.multiple=true;input.hidden=true;
+ photoLabel.appendChild(input);card.appendChild(photoLabel);
+ const photos=document.createElement('div');photos.className='ey-photos';card.appendChild(photos);
+ function showPhotos(){
+ photos.innerHTML='';
+ (item.photos||[]).forEach((src,p)=>{
+ const wrap=document.createElement('span');
+ const img=document.createElement('img');img.src=src;
+ wrap.appendChild(img);
+ const rm=document.createElement('button');rm.className='no-print';rm.textContent='×';
+ rm.onclick=()=>{item.photos.splice(p,1);persist();showPhotos()};
+ wrap.appendChild(rm);photos.appendChild(wrap);
+ });
+ }
+ input.onchange=async()=>{
+ for(const file of input.files){
+  if(!file.type.startsWith('image/'))continue;
+  const data=await new Promise(resolve=>{
+   const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file);
+  });
+  item.photos=item.photos||[];item.photos.push(data);
+ }
+ persist();showPhotos();input.value='';
+ };
+ showPhotos();list.appendChild(card);
+ });
+}
+document.getElementById('eyOpenControl').onclick=()=>{root.hidden=false;render()};
+document.getElementById('eyClose').onclick=()=>root.hidden=true;
+document.getElementById('eyAdd').onclick=()=>{
+ const name=prompt('Yeni kontrol maddesini yaz:');
+ if(name&&name.trim()){groups[active].items.push(name.trim());persist();render()}
+};
+document.getElementById('eyPrint').onclick=()=>window.print();
+document.getElementById('eyDate').value=saved.date||new Date().toISOString().slice(0,10);
+document.getElementById('eyPerson').value=saved.person||'';
+document.getElementById('eyDate').onchange=persist;
+document.getElementById('eyPerson').onchange=persist;
+summary();
+})();
+</script>
+
 </body></html>
