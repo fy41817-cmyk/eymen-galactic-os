@@ -674,7 +674,25 @@ const groups={
 "Vardiya devir kontrolü"
 ]
 };
+const GROUP_KEY="eymen_kontrol_maddeleri";
 
+try{
+ const kayitli=JSON.parse(
+  localStorage.getItem(GROUP_KEY)||"{}"
+ );
+ Object.keys(kayitli).forEach(g=>{
+  if(Array.isArray(kayitli[g])){
+   groups[g]=kayitli[g];
+  }
+ });
+}catch(e){}
+
+function saveGroups(){
+ localStorage.setItem(
+  GROUP_KEY,
+  JSON.stringify(groups)
+ );
+}
 const KEY="eymen_kontrol_aktif";
 let data={};
 try{data=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
