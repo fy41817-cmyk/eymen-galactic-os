@@ -830,9 +830,9 @@ $("eyClose").onclick=()=>{
 $("eyDate").value=data.date||new Date().toISOString().slice(0,10);
 $("eyPerson").value=data.person||"";
 
-$("eyDate").onchange=save;
-$("eyPerson").onchange=save;
 
+render();
+summary();
 </script>
 <script>
 document.addEventListener("DOMContentLoaded", function(){
