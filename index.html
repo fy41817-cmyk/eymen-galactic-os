@@ -759,18 +759,17 @@ window.eyMaddeSil = function(id) {
  summary();
 }
 
-document.addEventListener("DOMContentLoaded", function() {
-  const ac = document.getElementById("eyOpenControl");
-  const panel = document.getElementById("eyControl");
+const ac = document.getElementById("eyOpenControl");
+const panel = document.getElementById("eyControl");
 
-  if (ac && panel) {
-    ac.onclick = function() {
-      panel.hidden = false;
-      panel.style.display = "block";
-    };
-  }
-});
-
+if (ac && panel) {
+  ac.onclick = function() {
+    panel.hidden = false;
+    panel.style.display = "block";
+  };
+} else {
+  alert("Kontrol merkezi düğmesi veya alanı bulunamadı!");
+}
 $("eyClose").onclick=()=>{
  $("eyControl").hidden=true;
  $("eyControl").style.display="none";
