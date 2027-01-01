@@ -703,38 +703,90 @@ function summary(){
 }
 
 function render(){
- const tabs=$("eyTabs");
- const list=$("eyList");
- tabs.innerHTML="";
- list.innerHTML="";
+  const tabs=$("eyTabs");
+  const list=$("eyList");
 
- Object.keys(groups).forEach(g=>{
- const btn=document.createElement("button");
- btn.textContent=g;
- btn.className=g===active?"ey-red":"";
- btn.onclick=()=>{active=g;render()};
- tabs.appendChild(btn);
- });
+  tabs.innerHTML="";
+  list.innerHTML="";
 
- groups[active].forEach((name,i)=>{
- const id=active+"_"+i;
- const old=data[id]||{};
- const card=document.createElement("div");
- card.className="ey-card";
- card.style.cssText="padding:12px;margin:9px 0;border-radius:9px";
- const title=document.createElement("b");
- title.textContent=(i+1)+". "+name;
- const select=document.createElement("select");
- select.innerHTML='<option value="">Durum seç</option><option>Uygun</option><option>Eksik</option><option>Hatalı</option>';
- select.value=old.status||"";
- const note=document.createElement("textarea");
- note.placeholder="Açıklama / yapılan işlem";
- note.value=old.note||"";
- select.onchange=()=>{data[id]=data[id]||{};data[id].status=select.value;save()};
- note.onchange=()=>{data[id]=data[id]||{};data[id].note=note.value;save()};
- card.append(title,select,note);
- list.appendChild(card);
- });
+  Object.keys(groups).forEach(g=>{
+    const btn=document.createElement("button");
+    btn.textContent=g;
+    btn.className=g===active?"ey-red":"";
+    btn.onclick=()=>{
+      active=g;
+      render();
+    };
+    tabs.appendChild(btn);
+  });
+
+  groups[active].forEach((name,i)=>{
+    const id=active+"-"+i;
+    const old=data[id]||{};
+
+    const card=document.createElement("div");
+    card.className="ey-card";
+    card.style.cssText=
+      "padding:14px;margin:10px 0;border-radius:12px;border:1px solid #ccc;background:#fff;color:#222";
+
+    const title=document.createElement("b");
+    title.textContent=(i+1)+". "+name;
+    title.style.display="block";
+    title.style.marginBottom="10px";
+
+    const select=document.createElement("select");
+    select.style.cssText="width:100%;padding:10px;margin-bottom:8px";
+    select.innerHTML=
+      '<option value="">Durum seç</option>'+
+      '<option value="Uygun">Uygun</option>'+
+      '<option value="Eksik">Eksik</option>'+
+      '<option value="Hatalı">Hatalı</option>';
+
+    select.value=old.status||"";
+
+    const note=document.createElement("textarea");
+    note.placeholder="Açıklama / yapılan işlem";
+    note.value=old.note||"";
+    note.style.cssText="width:100%;padding:10px;min-height:55px";
+
+    select.onchange=()=>{
+      data[id]=data[id]||{};
+      data[id].status=select.value;
+      save();
+      summary();
+    };
+
+    note.onchange=()=>{
+      data[id]=data[id]||{};
+      data[id].note=note.value;
+      save();
+    };
+
+    const actions=document.createElement("div");
+    actions.style.cssText=
+      "display:flex;gap:8px;margin-top:10px";
+
+    const edit=document.createElement("button");
+    edit.type="button";
+    edit.textContent="✏️ DÜZELT";
+    edit.style.cssText=
+      "flex:1;padding:11px;background:#c58b22;color:white;border:0;border-radius:8px;font-weight:bold";
+    edit.onclick=()=>window.eyMaddeDuzenle(i);
+
+    const del=document.createElement("button");
+    del.type="button";
+    del.textContent="🗑 SİL";
+    del.style.cssText=
+      "flex:1;padding:11px;background:#a52222;color:white;border:0;border-radius:8px;font-weight:bold";
+    del.onclick=()=>window.eyMaddeSil(i);
+
+    actions.append(edit,del);
+    card.append(title,select,note,actions);
+    list.appendChild(card);
+  });
+
+  summary();
+}
 window.eyMaddeDuzenle = function(id) {
   const eski = groups[active][id];
   const yeni = prompt("Maddeyi düzenle:", eski);
