@@ -623,25 +623,153 @@ window.addEventListener('pagehide',()=>{stopTracks(torchStream);stopTracks(camer
 
 
 </script>
+
 <script>
-document.addEventListener("DOMContentLoaded",function(){
- const ac=document.getElementById("eyOpenControl");
- const panel=document.getElementById("eyControl");
- const kapat=document.getElementById("eyClose");
+(function(){
+const $=id=>document.getElementById(id);
 
- if(ac && panel){
-  ac.onclick=function(){
-   panel.hidden=false;
-   panel.style.display="block";
-  };
- }
+const groups={
+"AÇILIŞ KONTROLLERİ":[
+"Mantar, biber, domates ve havuç",
+"Ekmek, lavaş ve Nata",
+"Ekipman ve genel temizlik",
+"Soğuk dolap sıcaklığı",
+"Hazırlık alanı",
+"Tavuk SKT",
+"Duvar SKT listeleri",
+"Yağ sıcaklığı ve temizliği",
+"Pane karışımı",
+"Izgara ve ocak",
+"Meze, peynir, yoğurt ve diğer ürünler",
+"Sosların SKT kontrolü",
+"Küvet, peynir, mantar, yeşillik ve krema",
+"Tavuk küveti SKT etiketi",
+"Bulaşıkhane",
+"Üst kat dolap",
+"Açık ürün etiketleri",
+"Dış alım ürünleri",
+"Soyunma odası"
+],
+"DEPO KONTROLLERİ":[
+"Depo dolap sıcaklığı",
+"Çapraz bulaşma ve zemin",
+"İçecek kontrolü",
+"Deterjan kontrolü",
+"Yeşillik kontrolü",
+"Pesto kontrolü",
+"Diğer soslar",
+"Sebze, süt, krema, ekmek ve içecek SKT",
+"Donuk ürün SKT ve stok"
+],
+"GÜN İÇİ KONTROLLERİ":[
+"Ara temizlik",
+"Ürün sunum ve kalite",
+"Mutfak ekipmanları",
+"Personel hijyen",
+"Sos ve yardımcı ürün",
+"Salon ve masa",
+"Sipariş ve servis",
+"Atık ve çöp alanı",
+"Eksilen ürünlerin tamamlanması",
+"Vardiya devir kontrolü"
+]
+};
 
- if(kapat && panel){
-  kapat.onclick=function(){
-   panel.hidden=true;
-   panel.style.display="none";
-  };
- }
-});
+const KEY="eymen_kontrol_aktif";
+let data={};
+try{data=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+let active=Object.keys(groups)[0];
+
+function save(){
+ data.date=$("eyDate").value;
+ data.person=$("eyPerson").value;
+ localStorage.setItem(KEY,JSON.stringify(data));
+ summary();
+}
+
+function summary(){
+ let u=0,e=0,h=0,b=0;
+ Object.keys(groups).forEach(g=>{
+ groups[g].forEach((_,i)=>{
+ const x=data[g+"_"+i]||{};
+ if(x.status==="Uygun")u++;
+ else if(x.status==="Eksik")e++;
+ else if(x.status==="Hatalı")h++;
+ else b++;
+ });
+ });
+ $("eySummary").textContent=
+ "✓ "+u+" Uygun  |  ⚠ "+e+" Eksik  |  ✕ "+h+" Hatalı  |  "+b+" Bekliyor";
+}
+
+function render(){
+ const tabs=$("eyTabs");
+ const list=$("eyList");
+ tabs.innerHTML="";
+ list.innerHTML="";
+
+ Object.keys(groups).forEach(g=>{
+ const btn=document.createElement("button");
+ btn.textContent=g;
+ btn.className=g===active?"ey-red":"";
+ btn.onclick=()=>{active=g;render()};
+ tabs.appendChild(btn);
+ });
+
+ groups[active].forEach((name,i)=>{
+ const id=active+"_"+i;
+ const old=data[id]||{};
+ const card=document.createElement("div");
+ card.className="ey-card";
+ card.style.cssText="padding:12px;margin:9px 0;border-radius:9px";
+ const title=document.createElement("b");
+ title.textContent=(i+1)+". "+name;
+ const select=document.createElement("select");
+ select.innerHTML='<option value="">Durum seç</option><option>Uygun</option><option>Eksik</option><option>Hatalı</option>';
+ select.value=old.status||"";
+ const note=document.createElement("textarea");
+ note.placeholder="Açıklama / yapılan işlem";
+ note.value=old.note||"";
+ select.onchange=()=>{data[id]=data[id]||{};data[id].status=select.value;save()};
+ note.onchange=()=>{data[id]=data[id]||{};data[id].note=note.value;save()};
+ card.append(title,select,note);
+ list.appendChild(card);
+ });
+
+ summary();
+}
+
+$("eyOpenControl").onclick=()=>{
+ $("eyControl").hidden=false;
+ $("eyControl").style.display="block";
+};
+
+$("eyClose").onclick=()=>{
+ $("eyControl").hidden=true;
+ $("eyControl").style.display="none";
+};
+
+$("eyDate").value=data.date||new Date().toISOString().slice(0,10);
+$("eyPerson").value=data.person||"";
+
+$("eyDate").onchange=save;
+$("eyPerson").onchange=save;
+
+$("eyAdd").onclick=()=>{
+ const name=prompt("Yeni kontrol maddesinin adını yaz:");
+ if(!name||!name.trim())return;
+ groups[active].push(name.trim());
+ render();
+};
+
+$("eyPrint").onclick=()=>{
+ save();
+ window.print();
+};
+
+render();
+})();
+</script>
+
 </script>
 </body></html>
