@@ -681,12 +681,76 @@ function getItem(g,i){
  saved[g].items=saved[g].items||[];
  return saved[g].items[i]||(saved[g].items[i]={name:groups[g].items[i],status:'',note:'',photos:[]});
 }
+
 function persist(){
  saved.date=document.getElementById('eyDate').value;
  saved.person=document.getElementById('eyPerson').value;
- try{localStorage.setItem(key,JSON.stringify(saved))}
- catch(e){alert('Depolama alanı doldu. Fotoğraf sayısını azaltmayı deneyin.')}
+ try{
+  const clean=JSON.parse(JSON.stringify(saved));
+  Object.keys(clean).forEach(k=>{
+   if(/^\d+$/.test(k)&&clean[k].items){
+    clean[k].items.forEach(it=>{
+     it.photos=(it.photos||[]).filter(x=>!x.startsWith('data:'));
+    });
+   }
+  });
+  localStorage.setItem(key,JSON.stringify(clean));
+ }catch(e){
+  alert('Kontrol bilgileri kaydedilemedi.');
+ }
  summary();
+}
+
+const photoDB=new Promise((resolve,reject)=>{
+ const req=indexedDB.open('EymenControlPhotos',1);
+ req.onupgradeneeded=()=>{
+  if(!req.result.objectStoreNames.contains('photos'))
+   req.result.createObjectStore('photos');
+ };
+ req.onsuccess=()=>resolve(req.result);
+ req.onerror=()=>reject(req.error);
+});
+
+async function photoPut(id,blob){
+ const db=await photoDB;
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('photos','readwrite');
+  tx.objectStore('photos').put(blob,id);
+  tx.oncomplete=resolve;
+  tx.onerror=()=>reject(tx.error);
+ });
+}
+
+async function photoGet(id){
+ const db=await photoDB;
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('photos');
+  const q=tx.objectStore('photos').get(id);
+  q.onsuccess=()=>resolve(q.result);
+  q.onerror=()=>reject(q.error);
+ });
+}
+
+async function photoDelete(id){
+ const db=await photoDB;
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('photos','readwrite');
+  tx.objectStore('photos').delete(id);
+  tx.oncomplete=resolve;
+  tx.onerror=()=>reject(tx.error);
+ });
+}
+
+async function shrinkPhoto(file){
+ const bmp=await createImageBitmap(file);
+ const scale=Math.min(1,1400/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');
+ c.width=Math.round(bmp.width*scale);
+ c.height=Math.round(bmp.height*scale);
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ return new Promise(resolve=>c.toBlob(resolve,'image/jpeg',0.78));
+}
+
 }
 function summary(){
  let ok=0,no=0,wait=0;
@@ -733,27 +797,54 @@ function render(){
  const input=document.createElement('input');input.type='file';input.accept='image/*';input.multiple=true;input.hidden=true;
  photoLabel.appendChild(input);card.appendChild(photoLabel);
  const photos=document.createElement('div');photos.className='ey-photos';card.appendChild(photos);
- function showPhotos(){
+ 
+async function showPhotos(){
  photos.innerHTML='';
- (item.photos||[]).forEach((src,p)=>{
- const wrap=document.createElement('span');
- const img=document.createElement('img');img.src=src;
- wrap.appendChild(img);
- const rm=document.createElement('button');rm.className='no-print';rm.textContent='×';
- rm.onclick=()=>{item.photos.splice(p,1);persist();showPhotos()};
- wrap.appendChild(rm);photos.appendChild(wrap);
- });
+ for(let p=0;p<(item.photos||[]).length;p++){
+  const id=item.photos[p];
+  const wrap=document.createElement('span');
+  const img=document.createElement('img');
+  try{
+   if(id.startsWith('data:')){
+    img.src=id;
+   }else{
+    const blob=await photoGet(id);
+    if(blob)img.src=URL.createObjectURL(blob);
+   }
+  }catch(e){}
+  wrap.appendChild(img);
+  const rm=document.createElement('button');
+  rm.className='no-print';
+  rm.textContent='×';
+  rm.onclick=async()=>{
+   if(!id.startsWith('data:'))await photoDelete(id);
+   item.photos.splice(p,1);
+   persist();
+   showPhotos();
+  };
+  wrap.appendChild(rm);
+  photos.appendChild(wrap);
  }
- input.onchange=async()=>{
- for(const file of input.files){
-  if(!file.type.startsWith('image/'))continue;
-  const data=await new Promise(resolve=>{
-   const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(file);
-  });
-  item.photos=item.photos||[];item.photos.push(data);
+}
+
+input.onchange=async()=>{
+ try{
+  for(const file of input.files){
+   if(!file.type.startsWith('image/'))continue;
+   const blob=await shrinkPhoto(file);
+   const id='photo_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+   await photoPut(id,blob);
+   item.photos=item.photos||[];
+   item.photos.push(id);
+  }
+  persist();
+  await showPhotos();
+ }catch(e){
+  alert('Fotoğraf kaydedilemedi. Tekrar deneyin.');
  }
- persist();showPhotos();input.value='';
- };
+ input.value='';
+};
+
  showPhotos();list.appendChild(card);
  });
 }
