@@ -759,10 +759,17 @@ window.eyMaddeSil = function(id) {
  summary();
 }
 
-$("eyOpenControl").onclick=()=>{
- $("eyControl").hidden=false;
- $("eyControl").style.display="block";
-};
+document.addEventListener("DOMContentLoaded", function() {
+  const ac = document.getElementById("eyOpenControl");
+  const panel = document.getElementById("eyControl");
+
+  if (ac && panel) {
+    ac.onclick = function() {
+      panel.hidden = false;
+      panel.style.display = "block";
+    };
+  }
+});
 
 $("eyClose").onclick=()=>{
  $("eyControl").hidden=true;
