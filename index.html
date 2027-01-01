@@ -865,4 +865,251 @@ summary();
 })();
 </script>
 
+<script>
+(function(){
+if(document.getElementById("eymenKontrolAc")) return;
+
+const gruplar={
+"AÇILIŞ KONTROLLERİ":[
+"Mantar, biber, domates ve havuç kontrolü",
+"Ekmek, lavaş ve Nata kontrolü",
+"Ekipman ve genel temizlik",
+"Soğuk dolap sıcaklık kontrolü",
+"Hazırlık alanı kontrolü",
+"Tavuk SKT kontrolü",
+"Duvar SKT listeleri",
+"Yağ sıcaklığı ve temizliği",
+"Pane karışımı kontrolü",
+"Izgara ve ocak kontrolü",
+"Meze, peynir, yoğurt ve diğer ürünlerin SKT kontrolü",
+"Sosların SKT kontrolü",
+"Küvet, peynir, mantar, yeşillik ve krema kontrolü",
+"Tavuk küveti SKT etiketi",
+"Bulaşıkhane kontrolü",
+"Üst kat dolap kontrolü",
+"Açık ürün etiketleri",
+"Dış alım ürün kontrolü",
+"Soyunma odası kontrolü"
+],
+"DEPO KONTROLLERİ":[
+"Depo dolap sıcaklığı",
+"Çapraz bulaşma ve zemin kontrolü",
+"İçecek kontrolü",
+"Deterjan kontrolü",
+"Yeşillik kontrolü",
+"Pesto kontrolü",
+"Diğer soslar kontrolü",
+"Sebze, süt, krema, ekmek ve içecek SKT kontrolü",
+"Donuk ürün SKT ve stok kontrolü"
+],
+"GÜN İÇİ KONTROLLERİ":[
+"Ara temizlik",
+"Ürün sunum ve kalite kontrolü",
+"Mutfak ekipmanları",
+"Personel hijyen kontrolü",
+"Sos ve yardımcı ürün kontrolü",
+"Salon ve masa kontrolü",
+"Sipariş ve servis akışı",
+"Atık ve çöp alanı",
+"Eksilen ürünlerin tamamlanması",
+"Vardiya devir kontrolü"
+]
+};
+
+const KEY="eymen_kontrol_kayit_v2";
+let kayit=JSON.parse(localStorage.getItem(KEY)||"{}");
+let secilen="AÇILIŞ KONTROLLERİ";
+
+const css=document.createElement("style");
+css.textContent=`
+#eymenKontrolAc{position:fixed;right:15px;bottom:20px;z-index:99990;background:#a20e20;color:white;border:2px solid white;border-radius:12px;padding:13px 17px;font-weight:bold;box-shadow:0 3px 12px #555}
+#eymenKontrol{position:fixed;inset:0;z-index:99999;background:#f1f2f4;color:#222;overflow:auto;padding:12px;font:14px Arial}
+#eymenKontrol *{box-sizing:border-box}
+.ek-head{background:#991326;color:white;padding:14px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
+.ek-head button{padding:8px}
+.ek-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.ek-meta label{font-weight:bold;font-size:12px}
+#eymenKontrol input,#eymenKontrol textarea,#eymenKontrol select{width:100%;padding:10px;border:1px solid #ccc;border-radius:7px;margin-top:5px;background:white;color:#222}
+.ek-tabs{display:flex;gap:6px;overflow:auto;margin:12px 0}
+.ek-tabs button{flex:1;min-width:105px;padding:10px;background:#333;color:white;border:0;border-radius:7px}
+.ek-tabs button.active{background:#a20e20}
+.ek-item{background:white;padding:11px;border:1px solid #ddd;border-radius:8px;margin:8px 0}
+.ek-item b{display:block;margin-bottom:6px}
+.ek-item textarea{min-height:48px}
+.ek-actions{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+.ek-actions button{flex:1;padding:12px;background:#991326;color:white;border:0;border-radius:8px;font-weight:bold}
+.ek-count{background:white;padding:12px;border-radius:8px;margin:8px 0;font-weight:bold}
+#ekPrint{display:none}
+@media print{
+body>*{display:none!important}
+#ekPrint{display:block!important;color:#111!important;font:10px Arial!important}
+#ekPrint h1{text-align:center;font-size:16px}
+#ekPrint table{width:100%;border-collapse:collapse}
+#ekPrint td,#ekPrint th{border:1px solid #777;padding:5px;text-align:left}
+#ekPrint h3{background:#eee;padding:5px}
+}
+`;
+document.head.appendChild(css);
+
+const ac=document.createElement("button");
+ac.id="eymenKontrolAc";
+ac.textContent="📋 KONTROL MERKEZİ";
+document.body.appendChild(ac);
+
+function kaydet(){
+localStorage.setItem(KEY,JSON.stringify(kayit));
+}
+
+function ekran(){
+let eski=document.getElementById("eymenKontrol");
+if(eski)eski.remove();
+
+const p=document.createElement("div");
+p.id="eymenKontrol";
+p.innerHTML=`
+<div class="ek-head">
+<strong>🇹🇷 EYMEN KONTROL MERKEZİ</strong>
+<button id="ekKapat">✕</button>
+</div>
+<div class="ek-meta">
+<label>Tarih<input id="ekTarih" type="date"></label>
+<label>Kontrol eden<input id="ekPersonel" placeholder="Ad soyad"></label>
+<label>Şube<input id="ekSube" placeholder="Şube adı"></label>
+</div>
+<div class="ek-count" id="ekOzet"></div>
+<div class="ek-tabs" id="ekSekmeler"></div>
+<div id="ekListe"></div>
+<label>Genel açıklama
+<textarea id="ekGenel" placeholder="Genel notlar..."></textarea>
+</label>
+<div class="ek-actions">
+<button id="ekKaydet">💾 KAYDET</button>
+<button id="ekA4">A4 ÖZET</button>
+<button id="ekPdf">AYRINTILI PDF</button>
+</div>
+`;
+document.body.appendChild(p);
+
+document.getElementById("ekTarih").value=kayit.tarih||new Date().toISOString().slice(0,10);
+document.getElementById("ekPersonel").value=kayit.personel||"";
+document.getElementById("ekSube").value=kayit.sube||"";
+document.getElementById("ekGenel").value=kayit.genel||"";
+
+document.getElementById("ekKapat").onclick=()=>p.remove();
+sekmeCiz();
+
+document.getElementById("ekKaydet").onclick=()=>{
+topla();kaydet();alert("Kontroller kaydedildi.");
+};
+document.getElementById("ekA4").onclick=()=>{
+topla();kaydet();yazdir(true);
+};
+document.getElementById("ekPdf").onclick=()=>{
+topla();kaydet();yazdir(false);
+};
+}
+
+function sekmeCiz(){
+const tabs=document.getElementById("ekSekmeler");
+tabs.innerHTML="";
+Object.keys(gruplar).forEach(ad=>{
+const b=document.createElement("button");
+b.textContent=ad;
+b.className=ad===secilen?"active":"";
+b.onclick=()=>{topla();secilen=ad;sekmeCiz();};
+tabs.appendChild(b);
+});
+listeCiz();
+}
+
+function listeCiz(){
+const liste=document.getElementById("ekListe");
+liste.innerHTML="";
+gruplar[secilen].forEach((ad,i)=>{
+const id=secilen+"_"+i;
+const d=kayit[id]||{};
+const item=document.createElement("div");
+item.className="ek-item";
+item.innerHTML=`
+<b>${i+1}. ${ad}</b>
+<select data-durum="${id}">
+<option value="">Durum seçiniz</option>
+<option>Uygun</option>
+<option>Eksik</option>
+<option>Hatalı</option>
+</select>
+<textarea data-not="${id}" placeholder="Açıklama / yapılan işlem"></textarea>
+`;
+liste.appendChild(item);
+item.querySelector("select").value=d.durum||"";
+item.querySelector("textarea").value=d.not||"";
+});
+ozet();
+}
+
+function topla(){
+if(!document.getElementById("ekTarih"))return;
+kayit.tarih=document.getElementById("ekTarih").value;
+kayit.personel=document.getElementById("ekPersonel").value;
+kayit.sube=document.getElementById("ekSube").value;
+kayit.genel=document.getElementById("ekGenel").value;
+document.querySelectorAll("[data-durum]").forEach(el=>{
+const id=el.dataset.durum;
+kayit[id]=kayit[id]||{};
+kayit[id].durum=el.value;
+kayit[id].not=document.querySelector('[data-not="'+id+'"]').value;
+});
+ozet();
+}
+
+function ozet(){
+let uygun=0,eksik=0,hatalı=0,bekleyen=0;
+Object.values(gruplar).flat().forEach((_,i)=>{});
+Object.entries(gruplar).forEach(([ad,items])=>{
+items.forEach((_,i)=>{
+const d=kayit[ad+"_"+i]||{};
+if(d.durum==="Uygun")uygun++;
+else if(d.durum==="Eksik")eksik++;
+else if(d.durum==="Hatalı")hatalı++;
+else bekleyen++;
+});
+});
+const el=document.getElementById("ekOzet");
+if(el)el.textContent=`✓ ${uygun} Uygun | ⚠ ${eksik} Eksik | ✕ ${hatalı} Hatalı | ${bekleyen} Bekliyor`;
+}
+
+function yazdir(ozet){
+let html=`<h1>EYMEN RESTORAN KONTROL RAPORU</h1>
+<p>Tarih: ${kayit.tarih||"-"} | Kontrol eden: ${kayit.personel||"-"} | Şube: ${kayit.sube||"-"}</p>`;
+Object.entries(gruplar).forEach(([ad,items])=>{
+if(ozet){
+let u=items.filter((_,i)=>(kayit[ad+"_"+i]||{}).durum==="Uygun").length;
+let e=items.filter((_,i)=>(kayit[ad+"_"+i]||{}).durum==="Eksik").length;
+let h=items.filter((_,i)=>(kayit[ad+"_"+i]||{}).durum==="Hatalı").length;
+html+=`<h3>${ad}</h3><p>${u} Uygun | ${e} Eksik | ${h} Hatalı | Toplam ${items.length}</p>`;
+}else{
+html+=`<h3>${ad}</h3><table><tr><th>No</th><th>Kontrol maddesi</th><th>Durum</th><th>Açıklama</th></tr>`;
+items.forEach((ad,i)=>{
+let d=kayit[Object.keys(gruplar).find(x=>x===arguments[0])+"_"+i]||{};
+html+=`<tr><td>${i+1}</td><td>${ad}</td><td>${d.durum||"Bekliyor"}</td><td>${d.not||"-"}</td></tr>`;
+});
+html+="</table>";
+}
+});
+html+=`<p><b>Genel açıklama:</b> ${kayit.genel||"-"}</p>
+<p>Kontrol eden imza: ____________________　Yetkili imza: ____________________</p>`;
+let old=document.getElementById("ekPrint");
+if(old)old.remove();
+const pr=document.createElement("div");
+pr.id="ekPrint";
+pr.innerHTML=html;
+document.body.appendChild(pr);
+window.print();
+pr.remove();
+}
+
+ac.onclick=ekran;
+})();
+</script>
+
 </body></html>
