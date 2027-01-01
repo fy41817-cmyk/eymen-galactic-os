@@ -806,26 +806,33 @@ function render(){
 
   summary();
 }
-window.eyMaddeDuzenle = function(id) {
-  const eski = groups[active][id];
-  const yeni = prompt("Maddeyi düzenle:", eski);
+window.eyMaddeDuzenle=function(id){
+ const eski=groups[active][id];
+ const yeni=prompt("Maddeyi düzelt:",eski);
+ if(yeni===null)return;
+ if(!yeni.trim())return;
 
-  if (yeni === null) return;
-
-  if (!yeni.trim()) {
-    alert("Madde boş bırakılamaz.");
-    return;
-  }
-
-  groups[active][id] = yeni.trim();
-  render();
+ groups[active][id]=yeni.trim();
+ saveGroups();
+ render();
 };
 
-window.eyMaddeSil = function(id) {
-  if (!confirm("Bu maddeyi silmek istiyor musun?")) return;
+window.eyMaddeSil=function(id){
+ if(!confirm("Bu madde silinsin mi?"))return;
 
-  groups[active].splice(id, 1);
-  render();
+ groups[active].splice(id,1);
+ saveGroups();
+ render();
+};
+
+$("eyAdd").onclick=function(){
+ const yeni=prompt("Yeni kontrol maddesi:");
+ if(yeni===null||!yeni.trim())return;
+
+ groups[active].push(yeni.trim());
+ saveGroups();
+ render();
+ alert("Madde kaydedildi.");
 };
  
 $("eyAdd").onclick=function(){
