@@ -834,4 +834,27 @@ $("eyDate").onchange=save;
 $("eyPerson").onchange=save;
 
 </script>
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+
+  const dugme = document.getElementById("eyOpenControl");
+  const panel = document.getElementById("eyControl");
+  const kapat = document.getElementById("eyClose");
+
+  if(dugme && panel){
+    dugme.onclick = function(){
+      panel.hidden = false;
+      panel.style.display = "block";
+    };
+  }
+
+  if(kapat && panel){
+    kapat.onclick = function(){
+      panel.hidden = true;
+      panel.style.display = "none";
+    };
+  }
+
+});
+</script>
 </body></html>
