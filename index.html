@@ -868,7 +868,24 @@ $("eyPerson").value=data.person||"";
 $("eyPrint").onclick=function(){
   window.print();
 };
+$("eyReset").onclick=function(){
 
+  if(!confirm("Bütün kontrol sonuçları sıfırlansın mı? Maddeler korunacak.")){
+    return;
+  }
+
+  Object.keys(groups).forEach(g=>{
+    groups[g].forEach((_,i)=>{
+      delete data[g+"-"+i];
+      delete data[g+"_"+i];
+    });
+  });
+
+  save();
+  render();
+
+  alert("Kontroller sıfırlandı. Maddeleriniz korundu.");
+};
 render();
 summary();
 })();
