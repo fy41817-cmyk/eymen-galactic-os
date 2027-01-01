@@ -828,7 +828,9 @@ $("eyClose").onclick=()=>{
 
 $("eyDate").value=data.date||new Date().toISOString().slice(0,10);
 $("eyPerson").value=data.person||"";
-
+$("eyPrint").onclick=function(){
+  window.print();
+};
 
 render();
 summary();
