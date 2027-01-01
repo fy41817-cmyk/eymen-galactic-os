@@ -688,20 +688,23 @@ function save(){
 }
 
 function summary(){
- let u=0,e=0,h=0,b=0;
- Object.keys(groups).forEach(g=>{
- groups[g].forEach((_,i)=>{
- const x=data[g+"_"+i]||{};
- if(x.status==="Uygun")u++;
- else if(x.status==="Eksik")e++;
- else if(x.status==="Hatalı")h++;
- else b++;
- });
- });
- $("eySummary").textContent=
- "✓ "+u+" Uygun  |  ⚠ "+e+" Eksik  |  ✕ "+h+" Hatalı  |  "+b+" Bekliyor";
-}
+  let tamam=0, eksik=0, bekliyor=0;
 
+  Object.keys(groups).forEach(g=>{
+    groups[g].forEach((_,i)=>{
+      const x=data[g+"-"+i]||{};
+
+      if(x.status==="Kontrol edildi") tamam++;
+      else if(x.status==="Eksik") eksik++;
+      else bekliyor++;
+    });
+  });
+
+  $("eySummary").textContent=
+    "✓ "+tamam+" Kontrol edildi | ⚠ "+
+    eksik+" Eksik | ◷ "+
+    bekliyor+" Kontrol edilecek";
+}
 function render(){
   const tabs=$("eyTabs");
   const list=$("eyList");
