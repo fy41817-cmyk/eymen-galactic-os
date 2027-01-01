@@ -735,7 +735,27 @@ function render(){
  card.append(title,select,note);
  list.appendChild(card);
  });
+window.eyMaddeDuzenle = function(id) {
+  const eski = groups[active][id];
+  const yeni = prompt("Maddeyi düzenle:", eski);
 
+  if (yeni === null) return;
+
+  if (!yeni.trim()) {
+    alert("Madde boş bırakılamaz.");
+    return;
+  }
+
+  groups[active][id] = yeni.trim();
+  render();
+};
+
+window.eyMaddeSil = function(id) {
+  if (!confirm("Bu maddeyi silmek istiyor musun?")) return;
+
+  groups[active].splice(id, 1);
+  render();
+};
  summary();
 }
 
@@ -754,22 +774,6 @@ $("eyPerson").value=data.person||"";
 
 $("eyDate").onchange=save;
 $("eyPerson").onchange=save;
-
-$("eyAdd").onclick=()=>{
- const name=prompt("Yeni kontrol maddesinin adını yaz:");
- if(!name||!name.trim())return;
- groups[active].push(name.trim());
- render();
-};
-
-$("eyPrint").onclick=()=>{
- save();
- window.print();
-};
-
-render();
-})();
-</script>
 
 </script>
 </body></html>
