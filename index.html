@@ -750,8 +750,6 @@ async function shrinkPhoto(file){
  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
  return new Promise(resolve=>c.toBlob(resolve,'image/jpeg',0.78));
 }
-
-}
 function summary(){
  let ok=0,no=0,wait=0;
  groups.forEach((g,gi)=>g.items.forEach((n,i)=>{
