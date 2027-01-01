@@ -737,11 +737,9 @@ function render(){
     const select=document.createElement("select");
     select.style.cssText="width:100%;padding:10px;margin-bottom:8px";
     select.innerHTML=
-      '<option value="">Durum seç</option>'+
-      '<option value="Uygun">Uygun</option>'+
-      '<option value="Eksik">Eksik</option>'+
-      '<option value="Hatalı">Hatalı</option>';
-
+  '<option value="Kontrol edilecek">Kontrol edilecek</option>'+
+  '<option value="Kontrol edildi">Kontrol edildi</option>'+
+  '<option value="Eksik">Eksik</option>';
     select.value=old.status||"";
 
     const note=document.createElement("textarea");
