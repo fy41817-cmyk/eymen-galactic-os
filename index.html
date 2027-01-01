@@ -807,7 +807,15 @@ window.eyMaddeSil = function(id) {
   render();
 };
  
+$("eyAdd").onclick=function(){
+  const yeni=prompt("Yeni kontrol maddesini yaz:");
+  if(yeni===null)return;
+  if(!yeni.trim())return;
 
+  groups[active].push(yeni.trim());
+  render();
+  save();
+};
 const ac = document.getElementById("eyOpenControl");
 const panel = document.getElementById("eyControl");
 
